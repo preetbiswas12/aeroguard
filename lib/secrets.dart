@@ -10,4 +10,7 @@
 class Secrets {
   static const String openRouterApiKey =
       String.fromEnvironment('OPENROUTER_API_KEY', defaultValue: '');
+  // Get your free key at https://aqicn.org/data-platform/token/
+  static const String waqiApiKey =
+      String.fromEnvironment('WAQI_API_KEY', defaultValue: '');
 }

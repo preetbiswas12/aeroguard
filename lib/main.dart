@@ -1,6 +1,7 @@
 // ignore_for_file: unused_import, unused_field, unused_local_variable
 
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -52,7 +53,8 @@ class _MapScreenState extends State<MapScreen> {
   final TextEditingController _textController = TextEditingController();
   final Set<Marker> _reportMarkers = {};
 
-  static const LatLng _initialPosition = LatLng(28.3639, 77.5360);
+  // Default: Noida, India (used only if GPS is unavailable)
+  static const LatLng _initialPosition = LatLng(28.5355, 77.3910);
   LatLng? _currentPosition;
 
   final Set<Polyline> _polylines = {};
@@ -115,10 +117,12 @@ class _MapScreenState extends State<MapScreen> {
               });
               await _saveReports();
 
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Hazard cleared.")),
-              );
+              if (mounted) {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Hazard cleared.")),
+                );
+              }
             },
             child: const Text(
               "No (Clear It)",
@@ -336,7 +340,7 @@ class _MapScreenState extends State<MapScreen> {
                   ? currentData['aqi'] as int
                   : null;
             } catch (e) {
-              print("WAQI fetch error (current): $e");
+              debugPrint("WAQI fetch error (current): $e");
             }
           }
 
@@ -396,7 +400,9 @@ class _MapScreenState extends State<MapScreen> {
 
     if (status.isGranted) {
       Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
 
       int? fetchedAqi;
@@ -407,7 +413,7 @@ class _MapScreenState extends State<MapScreen> {
         );
         fetchedAqi = aqiData['aqi'] is int ? aqiData['aqi'] : null;
       } catch (e) {
-        print("Startup AQI Error: $e");
+        debugPrint("Startup AQI Error: $e");
       }
 
       setState(() {
@@ -510,22 +516,18 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   LatLngBounds _boundsFromLatLngList(List<LatLng> list) {
-    double? x0, x1, y0, y1;
-    for (LatLng latLng in list) {
-      if (x0 == null) {
-        x0 = x1 = latLng.latitude;
-        y0 = y1 = latLng.longitude;
-      } else {
-        if (latLng.latitude > x1!) x1 = latLng.latitude;
-        if (latLng.latitude < x0!) x0 = latLng.latitude;
-        if (latLng.longitude > y1!) y1 = latLng.longitude;
-        if (latLng.longitude < y0!) y0 = latLng.longitude;
-      }
+    if (list.isEmpty) return LatLngBounds(LatLng(0, 0), LatLng(0, 0));
+    double x0 = list.first.latitude, x1 = x0;
+    double y0 = list.first.longitude, y1 = y0;
+    for (int i = 1; i < list.length; i++) {
+      final lat = list[i].latitude;
+      final lng = list[i].longitude;
+      if (lat > x1) x1 = lat;
+      if (lat < x0) x0 = lat;
+      if (lng > y1) y1 = lng;
+      if (lng < y0) y0 = lng;
     }
-    return LatLngBounds(
-      LatLng(x1!, y1!),
-      LatLng(x0!, y0!),
-    );
+    return LatLngBounds(LatLng(x1, y1), LatLng(x0, y0));
   }
 
   @override
@@ -718,8 +720,8 @@ class _MapScreenState extends State<MapScreen> {
                 FloatingActionButton.small(
                   heroTag: "report_btn",
                   backgroundColor: Colors.orange,
-                  child: const Icon(Icons.camera_alt, color: Colors.white),
                   onPressed: _handleReport,
+                  child: const Icon(Icons.camera_alt, color: Colors.white),
                 ),
 
                 if (enableRouting) ...[
@@ -727,8 +729,8 @@ class _MapScreenState extends State<MapScreen> {
                   FloatingActionButton.small(
                     heroTag: "reset_btn",
                     backgroundColor: Colors.white,
-                    child: const Icon(Icons.refresh, color: Colors.black54),
                     onPressed: _showResetDialog,
+                    child: const Icon(Icons.refresh, color: Colors.black54),
                   ),
                 ],
               ],
@@ -740,10 +742,12 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Color _getColorForAqi(int aqi) {
-    if (aqi <= 50) return Colors.green;
-    if (aqi <= 100) return Colors.amber;
-    if (aqi <= 150) return Colors.orange;
-    return Colors.red;
+    if (aqi <= 50) return Colors.green;       // Good
+    if (aqi <= 100) return Colors.amber;      // Moderate
+    if (aqi <= 150) return Colors.orange;     // Unhealthy for Sensitive
+    if (aqi <= 200) return Colors.red;        // Unhealthy
+    if (aqi <= 300) return Colors.purple;     // Very Unhealthy
+    return Colors.brown;                       // Hazardous
   }
 
   Widget _buildAqiColumn(String label, int? aqi) {

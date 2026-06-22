@@ -2,6 +2,7 @@
 // Replaces the original Gemini integration.
 
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import '../secrets.dart';
@@ -37,7 +38,7 @@ class GeminiService {
       '2. Trip Planning: Call `plan_trip_to_destination`. '
       '   - IF 2 ROUTES FOUND: List both with duration. '
       '     Example: "🔵 **Fastest:** 20 mins | 🟢 **Cleaner:** 24 mins (+4 mins). '
-      "I recommend the Green route for better air." '
+      'I recommend the Green route for better air." '
       '   - IF 1 ROUTE FOUND: "Only one viable route exists right now: [Duration]." '
       'Keep responses concise and use markdown.';
 
@@ -55,7 +56,7 @@ class GeminiService {
       final response = await _chat(message);
       return response ?? "Sorry, I didn't catch that. Try asking about air quality or say 'take me to [place]'.";
     } catch (e) {
-      print("Agent Error: $e");
+      debugPrint("Agent Error: $e");
       return "Something went wrong. Please try again.";
     }
   }
@@ -130,11 +131,11 @@ class GeminiService {
       if (response.statusCode == 200) {
         return json.decode(response.body);
       } else {
-        print("OpenRouter API Error ${response.statusCode}: ${response.body}");
+        debugPrint("OpenRouter API Error ${response.statusCode}: ${response.body}");
         return null;
       }
     } catch (e) {
-      print("OpenRouter call failed: $e");
+      debugPrint("OpenRouter call failed: $e");
       return null;
     }
   }

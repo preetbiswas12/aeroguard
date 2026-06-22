@@ -34,10 +34,10 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build debug APK
-        run: flutter build apk --debug --dart-define=OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }}
+        run: flutter build apk --debug --dart-define=OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }} --dart-define=WAQI_API_KEY=${{ secrets.WAQI_API_KEY }}
 
       - name: Build release APK
-        run: flutter build apk --release --dart-define=OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }}
+        run: flutter build apk --release --dart-define=OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }} --dart-define=WAQI_API_KEY=${{ secrets.WAQI_API_KEY }}
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

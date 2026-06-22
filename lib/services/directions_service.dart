@@ -2,6 +2,7 @@
 // Uses OSRM (Open Source Routing Machine) + Nominatim — free, no API key.
 
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
@@ -53,7 +54,7 @@ class DirectionsService {
       }
       return null;
     } catch (e) {
-      print("Geocoding Error: $e");
+      debugPrint("Geocoding Error: $e");
       return null;
     }
   }
@@ -118,7 +119,7 @@ class DirectionsService {
       }
       return [];
     } catch (e) {
-      print("Directions Error: $e");
+      debugPrint("Directions Error: $e");
       return [];
     }
   }
